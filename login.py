@@ -146,3 +146,14 @@ def register_user(username, password, name=None, role="customer"):
         conn.rollback()
         conn.close()
         return False
+
+def require_role(roles):
+    """角色权限验证"""
+    if not check_login():
+        st.error("请先登录")
+        st.stop()
+    
+    user_role = get_user_role()
+    if user_role not in roles:
+        st.error("权限不足")
+        st.stop()

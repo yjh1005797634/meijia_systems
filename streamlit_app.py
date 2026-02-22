@@ -259,8 +259,8 @@ def show_login_page():
             password = st.text_input("密码", type="password")
             
             if st.form_submit_button("登录", use_container_width=True):
-                from login import login
-                if login(username, password):
+                from login import login_user
+                if login_user(username, password):
                     st.success("登录成功！")
                     st.rerun()
                 else:
