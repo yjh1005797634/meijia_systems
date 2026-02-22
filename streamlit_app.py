@@ -273,7 +273,24 @@ def home_page():
             st.write(f"**今日总营收：¥{total_amount:.2f}**")
             
             for trans in today_transactions:
-                st.write(f"⏰ {trans[5].strftime('%H:%M:%S')} | 👤 {trans[0]} | 💅 {trans[1]} | 👨‍💼 {trans[2]} | 💳 {trans[3]} | ¥{trans[4]:.2f} | 备注: {trans[6] if trans[6] else '无'}")
+                # 安全处理交易日期
+                try:
+                    if hasattr(trans[5], 'strftime'):
+                        time_str = trans[5].strftime('%H:%M:%S')
+                    else:
+                        time_str = str(trans[5])
+                except:
+                    time_str = '未知时间'
+                
+                # 安全处理其他字段
+                customer_name = trans[0] if trans[0] else '未知客户'
+                service_name = trans[1] if trans[1] else '未知项目'
+                technician_name = trans[2] if trans[2] else '未知技师'
+                amount = trans[3] if trans[3] else 0
+                payment_method = trans[4] if trans[4] else '未知支付方式'
+                notes = trans[6] if trans[6] else '无'
+                
+                st.write(f"⏰ {time_str} | 👤 {customer_name} | 💅 {service_name} | 👨‍💼 {technician_name} | ¥{amount:.2f} | 💳 {payment_method} | 备注: {notes}")
         else:
             st.info("今日暂无交易记录")
         
