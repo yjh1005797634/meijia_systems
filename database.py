@@ -193,8 +193,6 @@ def init_default_data(cursor, conn):
     
     conn.commit()
 
-@st.cache_resource
-
 def get_db_connection():
-    """获取数据库连接（缓存连接，减少重复创建）"""
-    return sqlite3.connect(DB_NAME)
+    """获取数据库连接，允许跨线程使用"""
+    return sqlite3.connect(DB_NAME, check_same_thread=False)
