@@ -27,8 +27,12 @@ def main():
         # 清除预加载提示
         placeholder.empty()
         
-        # 直接导入原始项目
-        import main as original_main
+        # 直接执行 main.py 的内容
+        with open('main.py', 'r', encoding='utf-8') as f:
+            main_code = f.read()
+        
+        # 执行 main.py 的代码
+        exec(main_code, globals())
         
     except Exception as e:
         st.error(f"系统启动时发生错误: {str(e)}")
