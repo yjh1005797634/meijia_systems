@@ -1,13 +1,8 @@
 """
 美甲美睫店预约管理SaaS系统 - 主应用入口
+优化版：延迟导入提升启动速度
 """
 import streamlit as st
-from database import init_database
-from login import check_login, login_page, logout, get_user_role
-import appointment
-import customer
-import card
-import report
 
 # 页面配置
 st.set_page_config(
@@ -78,8 +73,23 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# 延迟导入模块，提升启动速度
+def lazy_import():
+    """延迟导入模块，提升启动速度"""
+    global init_database, check_login, login_page, logout, get_user_role
+    global appointment, customer, card, report
+    
+    from database import init_database
+    from login import check_login, login_page, logout, get_user_role
+    import appointment
+    import customer
+    import card
+    import report
+
 # 初始化数据库
 if 'db_initialized' not in st.session_state:
+    # 先导入数据库模块
+    from database import init_database
     init_database()
     st.session_state.db_initialized = True
 
@@ -422,6 +432,9 @@ def service_settings_page():
                         st.rerun()
     
     conn.close()
+
+# 调用延迟导入函数，确保所有模块都被正确导入
+lazy_import()
 
 # 检查登录状态
 if not check_login():

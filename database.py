@@ -1,10 +1,12 @@
 """
 数据库初始化模块
 负责创建SQLite数据库和所有数据表
+优化版：添加缓存装饰器提升性能
 """
 import sqlite3
 import os
 from datetime import datetime
+import streamlit as st
 
 DB_NAME = "meijia_system.db"
 
@@ -191,6 +193,8 @@ def init_default_data(cursor, conn):
     
     conn.commit()
 
+@st.cache_resource
+
 def get_db_connection():
-    """获取数据库连接"""
+    """获取数据库连接（缓存连接，减少重复创建）"""
     return sqlite3.connect(DB_NAME)
