@@ -181,7 +181,7 @@ def home_page():
         
         if today_apts:
             for apt in today_apts:
-                st.write(f"⏰ {apt[3]}-{apt[4]} | 👤 {apt[0]} | 💅 {apt[2]} | 👨\\u200d💼 {apt[1]} | 📊 {apt[5]}")
+                st.write(f"⏰ {apt[3]}-{apt[4]} | 👤 {apt[0]} | 💅 {apt[2]} | 👨‍💼 {apt[1]} | 📊 {apt[5]}")
         else:
             st.info("今日暂无预约")
         
@@ -189,6 +189,95 @@ def home_page():
         st.subheader("⚠️ 到期提醒")
         from card import view_expiring_cards
         view_expiring_cards()
+        
+        # 交易记录管理
+        st.subheader("💳 交易记录")
+        import sqlite3
+        from datetime import date
+        from database import get_db_connection
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # 添加交易记录
+        with st.expander("➕ 录入交易记录"):
+            with st.form("add_transaction_form"):
+                # 获取今日预约的客户列表
+                cursor.execute('''
+                    SELECT DISTINCT c.id, c.name FROM appointments a
+                    JOIN users c ON a.customer_id = c.id
+                    WHERE a.appointment_date = ?
+                ''', (date.today(),))
+                today_customers = cursor.fetchall()
+                
+                # 客户选择
+                customer_options = [(c[1], c[0]) for c in today_customers]
+                if customer_options:
+                    selected_customer = st.selectbox("选择客户", options=[opt[0] for opt in customer_options])
+                    customer_id = dict(customer_options)[selected_customer]
+                else:
+                    st.info("今日暂无预约客户")
+                    customer_id = None
+                
+                # 项目选择
+                cursor.execute("SELECT id, name, price FROM services WHERE status = 'active'")
+                services = cursor.fetchall()
+                service_options = [(f"{s[1]} (¥{s[2]})", s[0], s[2]) for s in services]
+                selected_service = st.selectbox("选择项目", options=[opt[0] for opt in service_options] if service_options else [])
+                service_id = dict([(opt[0], opt[1]) for opt in service_options])[selected_service] if service_options and selected_service else None
+                service_price = dict([(opt[0], opt[2]) for opt in service_options])[selected_service] if service_options and selected_service else 0
+                
+                # 技师选择
+                cursor.execute('''
+                    SELECT u.id, u.name FROM users u
+                    JOIN technicians t ON u.id = t.user_id
+                    WHERE u.role = 'technician' AND t.status = 'active'
+                ''')
+                technicians = cursor.fetchall()
+                technician_options = [(t[1], t[0]) for t in technicians]
+                selected_technician = st.selectbox("选择技师", options=[opt[0] for opt in technician_options] if technician_options else [])
+                technician_id = dict(technician_options)[selected_technician] if technician_options and selected_technician else None
+                
+                # 金额和支付方式
+                amount = st.number_input("金额", min_value=0.01, value=float(service_price), step=0.01)
+                payment_method = st.selectbox("支付方式", options=["现金", "微信", "支付宝", "次卡", "月卡", "季卡", "充值卡"])
+                notes = st.text_input("备注")
+                
+                if st.form_submit_button("确认录入"):
+                    if customer_id and service_id and amount > 0:
+                        cursor.execute('''
+                            INSERT INTO transactions (customer_id, service_id, technician_id, amount, payment_method, notes)
+                            VALUES (?, ?, ?, ?, ?, ?)
+                        ''', (customer_id, service_id, technician_id, amount, payment_method, notes))
+                        conn.commit()
+                        st.success("✅ 交易记录录入成功！")
+                        st.rerun()
+                    else:
+                        st.error("❌ 请填写完整信息！")
+        
+        # 今日交易记录
+        st.subheader("今日交易明细")
+        cursor.execute('''
+            SELECT c.name, s.name, tech.name, t.amount, t.payment_method, t.transaction_date, t.notes
+            FROM transactions t
+            JOIN users c ON t.customer_id = c.id
+            JOIN services s ON t.service_id = s.id
+            JOIN users tech ON t.technician_id = tech.id
+            WHERE DATE(t.transaction_date) = ?
+            ORDER BY t.transaction_date DESC
+        ''', (date.today(),))
+        today_transactions = cursor.fetchall()
+        
+        if today_transactions:
+            total_amount = sum(t[3] for t in today_transactions)
+            st.write(f"**今日总营收：¥{total_amount:.2f}**")
+            
+            for trans in today_transactions:
+                st.write(f"⏰ {trans[5].strftime('%H:%M:%S')} | 👤 {trans[0]} | 💅 {trans[1]} | 👨‍💼 {trans[2]} | 💳 {trans[3]} | ¥{trans[4]:.2f} | 备注: {trans[6] if trans[6] else '无'}")
+        else:
+            st.info("今日暂无交易记录")
+        
+        conn.close()
         
         # 临期预约提醒
         st.subheader("📅 临期预约提醒")
@@ -230,7 +319,7 @@ def home_page():
             if upcoming_appointments:
                 st.write("近期预约：")
                 for apt in upcoming_appointments:
-                    st.write(f"⏰ {apt[3]} {apt[4]} | 👤 {apt[0]} | 💅 {apt[2]} | 👨\\u200d💼 {apt[1]} | 📊 {apt[5]}")
+                    st.write(f"⏰ {apt[3]} {apt[4]} | 👤 {apt[0]} | 💅 {apt[2]} | 👨‍💼 {apt[1]} | 📊 {apt[5]}")
         else:
             st.success("🎉 未来7天内暂无预约")
         
