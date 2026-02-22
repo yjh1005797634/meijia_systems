@@ -135,3 +135,76 @@ def get_user_id():
     if check_login():
         return st.session_state.user_id
     return None
+
+def generate_verification_code():
+    """生成6位数字验证码"""
+    import random
+    return str(random.randint(100000, 999999))
+
+def send_verification_code(phone):
+    """发送验证码（模拟）"""
+    code = generate_verification_code()
+    # 模拟发送验证码，实际项目中需要对接短信API
+    print(f"向{phone}发送验证码：{code}")
+    return code
+
+def register_user(username, password, name=None, role='customer'):
+    """用户注册（直接设置用户名和密码）"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    # 检查用户名是否已存在
+    cursor.execute("SELECT id FROM users WHERE username = ?", (username,))
+    if cursor.fetchone():
+        conn.close()
+        return False
+    
+    # 插入新用户
+    try:
+        # 如果没有提供姓名，使用用户名
+        if not name:
+            name = username
+        
+        cursor.execute('''
+            INSERT INTO users (username, password, role, name)
+            VALUES (?, ?, ?, ?)
+        ''', (username, password, role, name))
+        user_id = cursor.lastrowid
+        
+        # 如果是技师，创建技师记录
+        if role == 'technician':
+            cursor.execute('''
+                INSERT INTO technicians (user_id, status)
+                VALUES (?, ?)
+            ''', (user_id, 'active'))
+        
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return False
+
+def login(username, password):
+    """登录函数"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    cursor.execute('''
+        SELECT id, username, role, name FROM users
+        WHERE username = ? AND password = ?
+    ''', (username, password))
+    
+    user = cursor.fetchone()
+    conn.close()
+    
+    if user:
+        st.session_state.logged_in = True
+        st.session_state.user_id = user[0]
+        st.session_state.username = user[1]
+        st.session_state.role = user[2]
+        st.session_state.name = user[3] if user[3] else user[1]
+        return True
+    
+    return False

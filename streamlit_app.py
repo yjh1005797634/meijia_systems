@@ -1,15 +1,16 @@
 """
 美甲美睫店预约管理SaaS系统 - 主应用入口
-直接在 Streamlit Cloud 上运行
+优化界面设计和用户体验
 """
 import streamlit as st
 import sys
 import os
+from datetime import datetime
 
 # 添加项目根目录到 Python 路径
 sys.path.insert(0, os.path.abspath('.'))
 
-# 配置页面设置
+# 配置页面设置（放在最开始，减少重渲染）
 st.set_page_config(
     page_title="美甲美睫预约管理系统",
     page_icon="💅",
@@ -17,84 +18,290 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# 自定义CSS样式（浅粉色主题）
+# 自定义CSS样式（专业粉色主题）
 st.markdown("""
 <style>
+    /* 全局样式 */
     .main {
-        background: linear-gradient(135deg, #ffeef5 0%, #fff5f8 100%);
+        background: linear-gradient(135deg, #FFE4E1 0%, #E6E6FA 100%);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
+    
+    /* 按钮样式 */
     .stButton>button {
-        background-color: #ff9ec0;
+        background-color: #FF69B4;
         color: white;
-        border-radius: 20px;
+        border-radius: 25px;
         padding: 0.5rem 2rem;
-        font-weight: bold;
+        font-weight: 600;
         border: none;
         width: 100%;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(255, 105, 180, 0.3);
     }
     .stButton>button:hover {
-        background-color: #ff7ba8;
-        color: white;
+        background-color: #FF1493;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 105, 180, 0.4);
     }
+    
+    /* 输入框样式 */
     .stTextInput>div>div>input {
-        border-radius: 10px;
-        border: 2px solid #ffb3d1;
+        border-radius: 15px;
+        border: 2px solid #FFB6C1;
+        padding: 0.75rem;
+        transition: all 0.3s ease;
     }
+    .stTextInput>div>div>input:focus {
+        border-color: #FF69B4;
+        box-shadow: 0 0 0 3px rgba(255, 105, 180, 0.1);
+    }
+    
+    /* 选择框样式 */
     .stSelectbox>div>div>select {
-        border-radius: 10px;
-        border: 2px solid #ffb3d1;
+        border-radius: 15px;
+        border: 2px solid #FFB6C1;
+        padding: 0.75rem;
     }
+    
+    /* 日期选择器样式 */
     .stDateInput>div>div>input {
-        border-radius: 10px;
-        border: 2px solid #ffb3d1;
+        border-radius: 15px;
+        border: 2px solid #FFB6C1;
+        padding: 0.75rem;
     }
+    
+    /* 文本区域样式 */
     .stTextArea>div>div>textarea {
-        border-radius: 10px;
-        border: 2px solid #ffb3d1;
+        border-radius: 15px;
+        border: 2px solid #FFB6C1;
+        padding: 0.75rem;
     }
+    
+    /* 数字输入框样式 */
     .stNumberInput>div>div>input {
-        border-radius: 10px;
-        border: 2px solid #ffb3d1;
+        border-radius: 15px;
+        border: 2px solid #FFB6C1;
+        padding: 0.75rem;
     }
+    
+    /* 标题样式 */
     h1 {
-        color: #ff6b9d;
+        color: #FF69B4;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
     }
     h2 {
-        color: #ff7ba8;
+        color: #FF69B4;
+        font-weight: 600;
+        margin-top: 1.5rem;
+        margin-bottom: 1rem;
     }
     h3 {
-        color: #ff8fb3;
+        color: #DA70D6;
+        font-weight: 500;
+        margin-top: 1rem;
+        margin-bottom: 0.75rem;
     }
+    
+    /* 指标卡片样式 */
     .stMetric {
-        background-color: #fff5f8;
-        padding: 1rem;
-        border-radius: 10px;
-        border: 2px solid #ffb3d1;
+        background-color: white;
+        padding: 1.5rem;
+        border-radius: 15px;
+        border: 2px solid #FFB6C1;
+        box-shadow: 0 4px 12px rgba(255, 182, 193, 0.2);
+        transition: all 0.3s ease;
     }
+    .stMetric:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(255, 182, 193, 0.3);
+    }
+    
+    /* 展开框样式 */
+    .streamlit-expander-header {
+        background-color: white;
+        border-radius: 10px;
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        box-shadow: 0 2px 8px rgba(255, 182, 193, 0.2);
+    }
+    
+    /* 表格样式 */
+    .dataframe {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(255, 182, 193, 0.2);
+    }
+    
+    /* 分割线样式 */
+    hr {
+        border: 1px solid #FFB6C1;
+        margin: 1.5rem 0;
+    }
+    
+    /* 侧边栏样式 */
+    .css-1d391kg {
+        background-color: white;
+        border-radius: 0 20px 20px 0;
+        box-shadow: 2px 0 10px rgba(255, 182, 193, 0.2);
+    }
+    
+    /* 标签样式 */
+    .stBadge {
+        background-color: #FFB6C1;
+        color: #FF69B4;
+        border-radius: 12px;
+        padding: 0.25rem 0.75rem;
+        font-weight: 500;
+    }
+    
     /* 隐藏Streamlit默认的Deploy按钮 */
     .stDeployButton {
         display: none;
+    }
+    
+    /* 登录页面样式 */
+    .login-container {
+        max-width: 400px;
+        margin: 0 auto;
+        background: white;
+        padding: 2.5rem;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(255, 105, 180, 0.2);
+        text-align: center;
+    }
+    .login-title {
+        color: #FF69B4;
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 2rem;
+    }
+    .login-subtitle {
+        color: #DA70D6;
+        margin-bottom: 2rem;
+    }
+    .login-button {
+        margin-top: 1.5rem;
+    }
+    .register-link {
+        margin-top: 1.5rem;
+        color: #DA70D6;
+    }
+    .register-link a {
+        color: #FF69B4;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .register-link a:hover {
+        text-decoration: underline;
+    }
+    
+    /* 动画效果 */
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-fade-in {
+        animation: fadeIn 0.6s ease-out forwards;
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+        .main {
+            padding: 1rem;
+        }
+        .stMetric {
+            margin-bottom: 1rem;
+        }
     }
 </style>
 """, unsafe_allow_html=True)
 
 # 导入所有必要的模块
 from database import init_database
-from login import check_login, login_page, logout, get_user_role
+from login import check_login, login_page, logout, get_user_role, register_user
 import appointment
 import customer
 import card
 import report
+import consumption
 
 # 初始化数据库
 if 'db_initialized' not in st.session_state:
     init_database()
     st.session_state.db_initialized = True
 
+# 登录页面
+def show_login_page():
+    """显示登录和注册页面"""
+    # 页面标题和品牌元素
+    st.markdown("""
+    <div class="login-container animate-fade-in">
+        <h1 class="login-title">💅 美甲美睫预约管理系统</h1>
+        <p class="login-subtitle">专业的店铺管理解决方案</p>
+    """, unsafe_allow_html=True)
+    
+    # 登录/注册选项卡
+    tab1, tab2 = st.tabs(["登录", "注册"])
+    
+    with tab1:
+        # 登录表单
+        with st.form("login_form"):
+            username = st.text_input("用户名")
+            password = st.text_input("密码", type="password")
+            
+            if st.form_submit_button("登录", use_container_width=True):
+                from login import login
+                if login(username, password):
+                    st.success("登录成功！")
+                    st.rerun()
+                else:
+                    st.error("用户名或密码错误")
+    
+    with tab2:
+            with st.form("register_form"):
+                username = st.text_input("用户名", placeholder="请设置用户名")
+                password = st.text_input("密码", placeholder="请设置密码", type="password")
+                name = st.text_input("姓名（选填）", placeholder="请输入姓名")
+                role = st.selectbox("注册身份", options=["客户", "技师"])
+                if st.form_submit_button("注册", use_container_width=True):
+                    if not username:
+                        st.error("请设置用户名")
+                    elif not password:
+                        st.error("请设置密码")
+                    else:
+                        role_map = {"客户": "customer", "技师": "technician"}
+                        if register_user(username, password, name, role_map[role]):
+                            st.success("注册成功！")
+                        else:
+                            st.error("用户名已存在")
+
+# 首页总览
 def home_page():
     """首页总览"""
     st.title("🏠 首页总览")
     st.markdown("---")
+    
+    # 线上/线下模式切换入口
+    st.subheader("模式切换")
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("线上预约", use_container_width=True, help="生成线上预约链接，客户无需登录即可预约"):
+            # 生成线上预约链接
+            online_link = f"http://localhost:8502/?online_appointment=true"
+            st.success(f"线上预约链接：{online_link}")
+            st.info("您可以将此链接生成二维码，客户扫码后即可填写预约信息")
+    with col2:
+        if st.button("线下登记", use_container_width=True, help="进入线下手动登记模式"):
+            st.success("已切换到线下登记模式")
     
     # 自动处理过期预约
     from appointment import auto_handle_overdue_appointments, clean_overdue_appointments
@@ -378,8 +585,8 @@ def home_page():
                 JOIN services s ON a.service_id = s.id
                 WHERE a.technician_id = ?
                 AND a.appointment_date BETWEEN ? AND ?
-                AND a.status != '已取消'
-                AND a.status != '爽约'
+                AND status != '已取消'
+                AND status != '爽约'
                 ORDER BY a.appointment_date, a.start_time
                 LIMIT 5
             ''', (user_id, date.today(), seven_days_later))
@@ -431,8 +638,8 @@ def home_page():
                 JOIN services s ON a.service_id = s.id
                 WHERE a.customer_id = ?
                 AND a.appointment_date BETWEEN ? AND ?
-                AND a.status != '已取消'
-                AND a.status != '爽约'
+                AND status != '已取消'
+                AND status != '爽约'
                 ORDER BY a.appointment_date, a.start_time
                 LIMIT 5
             ''', (user_id, date.today(), seven_days_later))
@@ -441,7 +648,7 @@ def home_page():
             if upcoming_appointments:
                 st.write("近期预约：")
                 for apt in upcoming_appointments:
-                    st.write(f"⏰ {apt[2]} {apt[3]} | 👨\\u200d💼 {apt[0]} | 💅 {apt[1]} | 📊 {apt[4]}")
+                    st.write(f"⏰ {apt[2]} {apt[3]} | 👨‍💼 {apt[0]} | 💅 {apt[1]} | 📊 {apt[4]}")
         else:
             st.success("🎉 未来7天内您暂无预约")
         
@@ -539,7 +746,7 @@ def service_settings_page():
 
 # 检查登录状态
 if not check_login():
-    login_page()
+    show_login_page()
     st.stop()
 
 # 主应用界面
@@ -553,7 +760,7 @@ st.sidebar.title(f"💅 欢迎，{user_name}")
 if role == 'admin':
     page = st.sidebar.selectbox(
         "导航菜单",
-        ["首页", "预约管理", "客户档案", "卡项管理", "报表统计", "项目设置"]
+        ["首页", "预约管理", "客户档案", "卡项管理", "消费记录", "报表统计", "项目设置", "线上预约", "数据总览"]
     )
 elif role == 'technician':
     page = st.sidebar.selectbox(
@@ -563,12 +770,142 @@ elif role == 'technician':
 else:  # customer
     page = st.sidebar.selectbox(
         "导航菜单",
-        ["首页", "预约管理", "客户档案", "卡项管理"]
+        ["首页", "预约管理", "客户档案", "卡项管理", "线上预约"]
     )
 
 # 退出登录按钮
 if st.sidebar.button("退出登录", use_container_width=True):
     logout()
+
+def data_overview_page():
+    """数据总览页面"""
+    from login import require_role
+    from database import get_db_connection
+    require_role(['admin'])
+    
+    st.title("📊 数据总览")
+    st.markdown("---")
+    
+    # 筛选条件
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        filter_date_start = st.date_input("开始日期", value=None)
+        filter_date_end = st.date_input("结束日期", value=None)
+    with col2:
+        filter_source = st.selectbox("数据来源", options=["全部", "线上", "线下"])
+    with col3:
+        filter_customer = st.text_input("客户标识", placeholder="输入客户标识进行筛选")
+    
+    # 预约数据
+    st.subheader("预约数据")
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    query = '''
+        SELECT a.appointment_date, a.start_time, a.end_time, a.customer_identifier, 
+               s.name, t.name, a.status, a.source
+        FROM appointments a
+        LEFT JOIN services s ON a.service_id = s.id
+        LEFT JOIN users t ON a.technician_id = t.id
+        WHERE 1=1
+    '''
+    params = []
+    
+    if filter_date_start:
+        query += " AND a.appointment_date >= ?"
+        params.append(filter_date_start)
+    if filter_date_end:
+        query += " AND a.appointment_date <= ?"
+        params.append(filter_date_end)
+    if filter_source != "全部":
+        query += " AND a.source = ?"
+        params.append(filter_source)
+    if filter_customer:
+        query += " AND a.customer_identifier LIKE ?"
+        params.append(f"%{filter_customer}%")
+    
+    query += " ORDER BY a.appointment_date DESC, a.start_time DESC"
+    
+    cursor.execute(query, params)
+    appointments = cursor.fetchall()
+    
+    if appointments:
+        for apt in appointments:
+            st.write(f"📅 {apt[0]} {apt[1]}-{apt[2]} | 👤 {apt[3]} | 💅 {apt[4]} | 👨‍💼 {apt[5]} | 📊 {apt[6]} | 📍 {apt[7]}")
+    else:
+        st.info("暂无预约数据")
+    
+    # 消费数据
+    st.subheader("消费数据")
+    query = '''
+        SELECT t.transaction_date, t.customer_identifier, s.name, tech.name, 
+               t.amount, t.payment_method, t.source
+        FROM transactions t
+        LEFT JOIN services s ON t.service_id = s.id
+        LEFT JOIN users tech ON t.technician_id = tech.id
+        WHERE 1=1
+    '''
+    params = []
+    
+    if filter_date_start:
+        query += " AND DATE(t.transaction_date) >= ?"
+        params.append(filter_date_start)
+    if filter_date_end:
+        query += " AND DATE(t.transaction_date) <= ?"
+        params.append(filter_date_end)
+    if filter_source != "全部":
+        query += " AND t.source = ?"
+        params.append(filter_source)
+    if filter_customer:
+        query += " AND t.customer_identifier LIKE ?"
+        params.append(f"%{filter_customer}%")
+    
+    query += " ORDER BY t.transaction_date DESC"
+    
+    cursor.execute(query, params)
+    transactions = cursor.fetchall()
+    
+    if transactions:
+        total_amount = sum(t[4] for t in transactions)
+        st.metric("总消费金额", f"¥{total_amount:.2f}")
+        
+        for trans in transactions:
+            st.write(f"💰 {trans[0]} | 👤 {trans[1]} | 💅 {trans[2]} | 👨‍💼 {trans[3]} | ¥{trans[4]} | 💳 {trans[5]} | 📍 {trans[6]}")
+    else:
+        st.info("暂无消费数据")
+    
+    # 数据统计
+    st.subheader("数据统计")
+    col1, col2, col3 = st.columns(3)
+    
+    # 总预约数
+    cursor.execute('''
+        SELECT COUNT(*) FROM appointments
+        WHERE 1=1
+    ''' + (" AND source = ?" if filter_source != "全部" else ""), 
+                  (filter_source,) if filter_source != "全部" else ())
+    total_appointments = cursor.fetchone()[0]
+    
+    # 总消费次数
+    cursor.execute('''
+        SELECT COUNT(*) FROM transactions
+        WHERE 1=1
+    ''' + (" AND source = ?" if filter_source != "全部" else ""), 
+                  (filter_source,) if filter_source != "全部" else ())
+    total_transactions = cursor.fetchone()[0]
+    
+    # 总客户数
+    cursor.execute("SELECT COUNT(*) FROM customers")
+    total_customers = cursor.fetchone()[0]
+    
+    with col1:
+        st.metric("总预约数", total_appointments)
+    with col2:
+        st.metric("总消费次数", total_transactions)
+    with col3:
+        st.metric("总客户数", total_customers)
+    
+    conn.close()
 
 # 路由到不同页面
 if page == "首页":
@@ -579,7 +916,18 @@ elif page == "客户档案":
     customer.customer_page()
 elif page == "卡项管理":
     card.card_page()
+elif page == "消费记录":
+    consumption.consumption_page()
 elif page == "报表统计":
     report.report_page()
 elif page == "项目设置":
     service_settings_page()
+elif page == "线上预约":
+    customer.online_appointment_form()
+elif page == "数据总览":
+    data_overview_page()
+
+# 检查是否为线上预约链接（无需登录）
+if 'online_appointment' in st.query_params:
+    customer.online_appointment_form()
+    st.stop()

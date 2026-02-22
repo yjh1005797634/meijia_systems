@@ -45,7 +45,12 @@ def init_database():
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS customers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER UNIQUE NOT NULL,
+            user_id INTEGER UNIQUE,
+            customer_id TEXT UNIQUE NOT NULL,  -- 客户唯一标识
+            name TEXT,  -- 客户姓名
+            remark TEXT,  -- 特征备注
+            phone_last4 TEXT,  -- 手机号后四位
+            preference TEXT,  -- 消费偏好
             wechat TEXT,
             birthday DATE,
             notes TEXT,
@@ -54,9 +59,30 @@ def init_database():
             is_sensitive_skin INTEGER DEFAULT 0,
             nail_length TEXT CHECK(nail_length IN ('短', '中', '长')),
             tags TEXT,
+            create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     ''')
+    
+    # 添加客户标识字段到现有表
+    cursor.execute('PRAGMA table_info(customers)')
+    columns = [column[1] for column in cursor.fetchall()]
+    if 'customer_id' not in columns:
+        cursor.execute('ALTER TABLE customers ADD COLUMN customer_id TEXT')
+    if 'name' not in columns:
+        cursor.execute('ALTER TABLE customers ADD COLUMN name TEXT')
+    if 'remark' not in columns:
+        cursor.execute('ALTER TABLE customers ADD COLUMN remark TEXT')
+    if 'phone_last4' not in columns:
+        cursor.execute('ALTER TABLE customers ADD COLUMN phone_last4 TEXT')
+    if 'preference' not in columns:
+        cursor.execute('ALTER TABLE customers ADD COLUMN preference TEXT')
+    if 'create_time' not in columns:
+        # SQLite不支持在ALTER TABLE中使用CURRENT_TIMESTAMP作为默认值
+        # 先添加列，不设置默认值
+        cursor.execute('ALTER TABLE customers ADD COLUMN create_time DATETIME')
+        # 然后更新现有记录的create_time为当前时间
+        cursor.execute('UPDATE customers SET create_time = CURRENT_TIMESTAMP WHERE create_time IS NULL')
     
     # 4. 项目表（美甲/美睫项目及价格）
     cursor.execute('''
@@ -75,7 +101,8 @@ def init_database():
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS appointments (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer_id INTEGER NOT NULL,
+            customer_id INTEGER,
+            customer_identifier TEXT,  -- 客户唯一标识（用于线上预约）
             technician_id INTEGER NOT NULL,
             service_id INTEGER NOT NULL,
             appointment_date DATE NOT NULL,
@@ -83,12 +110,23 @@ def init_database():
             end_time TEXT NOT NULL,
             status TEXT DEFAULT '待到店' CHECK(status IN ('待到店', '已到店', '已取消', '爽约')),
             notes TEXT,
+            source TEXT DEFAULT '线下' CHECK(source IN ('线上', '线下')),  -- 数据来源
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (customer_id) REFERENCES users(id),
             FOREIGN KEY (technician_id) REFERENCES users(id),
             FOREIGN KEY (service_id) REFERENCES services(id)
         )
     ''')
+    
+    # 添加数据来源字段到现有预约表
+    cursor.execute('PRAGMA table_info(appointments)')
+    apt_columns = [column[1] for column in cursor.fetchall()]
+    if 'source' not in apt_columns:
+        cursor.execute('ALTER TABLE appointments ADD COLUMN source TEXT DEFAULT "线下"')
+    if 'customer_identifier' not in apt_columns:
+        cursor.execute('ALTER TABLE appointments ADD COLUMN customer_identifier TEXT')
+    if 'no_show_remark' not in apt_columns:
+        cursor.execute('ALTER TABLE appointments ADD COLUMN no_show_remark TEXT')
     
     # 6. 卡项表
     cursor.execute('''
@@ -112,12 +150,14 @@ def init_database():
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS transactions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer_id INTEGER NOT NULL,
+            customer_id INTEGER,
+            customer_identifier TEXT,  -- 客户唯一标识（用于线上交易）
             service_id INTEGER,
             technician_id INTEGER,
             amount REAL NOT NULL,
             payment_method TEXT CHECK(payment_method IN ('现金', '微信', '支付宝', '次卡', '月卡', '季卡', '充值卡')),
             card_id INTEGER,
+            source TEXT DEFAULT '线下' CHECK(source IN ('线上', '线下')),  -- 数据来源
             transaction_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             notes TEXT,
             FOREIGN KEY (customer_id) REFERENCES users(id),
@@ -126,6 +166,14 @@ def init_database():
             FOREIGN KEY (card_id) REFERENCES cards(id)
         )
     ''')
+    
+    # 添加数据来源字段到现有交易表
+    cursor.execute('PRAGMA table_info(transactions)')
+    trans_columns = [column[1] for column in cursor.fetchall()]
+    if 'source' not in trans_columns:
+        cursor.execute('ALTER TABLE transactions ADD COLUMN source TEXT DEFAULT "线下"')
+    if 'customer_identifier' not in trans_columns:
+        cursor.execute('ALTER TABLE transactions ADD COLUMN customer_identifier TEXT')
     
     conn.commit()
     
@@ -171,9 +219,9 @@ def init_default_data(cursor, conn):
     
     # 3. 创建客户信息
     cursor.execute('''
-        INSERT INTO customers (user_id, tags)
-        VALUES (?, ?)
-    ''', (customer_id, '新客'))
+        INSERT INTO customers (user_id, customer_id, name, tags)
+        VALUES (?, ?, ?, ?)
+    ''', (customer_id, 'user01', '客户01', '新客'))
     
     # 4. 创建默认项目
     default_services = [

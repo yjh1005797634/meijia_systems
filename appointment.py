@@ -352,7 +352,7 @@ def view_appointments_admin():
                     st.write(f"**备注：** {apt[10]}")
             
             # 修改状态
-            col1, col2, col3, col4 = st.columns(4)
+            col1, col2, col3 = st.columns(3)
             with col1:
                 if st.button("待到店", key=f"status_pending_{apt[0]}"):
                     update_appointment_status(apt[0], "待到店")
@@ -362,9 +362,12 @@ def view_appointments_admin():
             with col3:
                 if st.button("已取消", key=f"status_cancelled_{apt[0]}"):
                     update_appointment_status(apt[0], "已取消")
-            with col4:
-                if st.button("爽约", key=f"status_no_show_{apt[0]}"):
-                    update_appointment_status(apt[0], "爽约")
+            
+            # 爽约处理
+            with st.expander("标记爽约", expanded=False):
+                no_show_remark = st.text_input("爽约备注", placeholder="如：临时有事", key=f"no_show_remark_{apt[0]}")
+                if st.button("确认标记爽约", key=f"confirm_no_show_{apt[0]}"):
+                    update_appointment_status(apt[0], "爽约", no_show_remark)
 
 def view_appointments_technician(technician_id):
     """技师端：查看自己的预约"""
@@ -439,7 +442,7 @@ def view_appointments_technician(technician_id):
                 st.write(f"**备注：** {apt[9]}")
             
             # 修改状态
-            col1, col2, col3, col4 = st.columns(4)
+            col1, col2, col3 = st.columns(3)
             with col1:
                 if st.button("待到店", key=f"tech_status_pending_{apt[0]}"):
                     update_appointment_status(apt[0], "待到店")
@@ -449,9 +452,12 @@ def view_appointments_technician(technician_id):
             with col3:
                 if st.button("已取消", key=f"tech_status_cancelled_{apt[0]}"):
                     update_appointment_status(apt[0], "已取消")
-            with col4:
-                if st.button("爽约", key=f"tech_status_no_show_{apt[0]}"):
-                    update_appointment_status(apt[0], "爽约")
+            
+            # 爽约处理
+            with st.expander("标记爽约", expanded=False):
+                no_show_remark = st.text_input("爽约备注", placeholder="如：临时有事", key=f"tech_no_show_remark_{apt[0]}")
+                if st.button("确认标记爽约", key=f"tech_confirm_no_show_{apt[0]}"):
+                    update_appointment_status(apt[0], "爽约", no_show_remark)
 
 def _appointment_badge(status_key):
     """返回预约时间状态对应的展示标签"""
@@ -546,19 +552,114 @@ def view_schedule_technician(technician_id):
     for apt in appointments:
         st.write(f"⏰ {apt[0]}-{apt[1]} | 👤 {apt[2]} | 💅 {apt[3]} | 📊 {apt[4]}")
 
-def update_appointment_status(appointment_id, status):
+def update_appointment_status(appointment_id, status, no_show_remark=None):
     """更新预约状态"""
     conn = get_db_connection()
     cursor = conn.cursor()
     
-    cursor.execute('''
-        UPDATE appointments SET status = ? WHERE id = ?
-    ''', (status, appointment_id))
+    if status == '爽约':
+        cursor.execute('''
+            UPDATE appointments SET status = ?, no_show_remark = ? WHERE id = ?
+        ''', (status, no_show_remark, appointment_id))
+    else:
+        cursor.execute('''
+            UPDATE appointments SET status = ? WHERE id = ?
+        ''', (status, appointment_id))
     
     conn.commit()
     conn.close()
     st.success(f"✅ 状态已更新为：{status}")
     st.rerun()
+
+def get_no_show_count(customer_identifier):
+    """获取客户的爽约次数"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    cursor.execute('''
+        SELECT COUNT(*) FROM appointments
+        WHERE customer_identifier = ? AND status = '爽约'
+    ''', (customer_identifier,))
+    
+    count = cursor.fetchone()[0]
+    conn.close()
+    return count
+
+def get_no_show_label(count):
+    """根据爽约次数获取爽约标签"""
+    if count == 0:
+        return ""
+    elif count == 1:
+        return "爽约1次"
+    else:
+        return "爽约2次+"
+
+def get_no_show_report(start_date=None, end_date=None):
+    """获取爽约分析报表数据"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    # 计算总预约数
+    total_query = '''
+        SELECT COUNT(*) FROM appointments
+        WHERE 1=1
+    '''
+    params = []
+    
+    if start_date:
+        total_query += " AND appointment_date >= ?"
+        params.append(start_date)
+    if end_date:
+        total_query += " AND appointment_date <= ?"
+        params.append(end_date)
+    
+    cursor.execute(total_query, params)
+    total_appointments = cursor.fetchone()[0]
+    
+    # 计算爽约数
+    no_show_query = '''
+        SELECT COUNT(*) FROM appointments
+        WHERE status = '爽约'
+    '''
+    if start_date:
+        no_show_query += " AND appointment_date >= ?"
+        params.append(start_date)
+    if end_date:
+        no_show_query += " AND appointment_date <= ?"
+        params.append(end_date)
+    
+    cursor.execute(no_show_query, params)
+    no_show_count = cursor.fetchone()[0]
+    
+    # 计算爽约率
+    no_show_rate = (no_show_count / total_appointments * 100) if total_appointments > 0 else 0
+    
+    # 获取爽约排行榜
+    rank_query = '''
+        SELECT customer_identifier, COUNT(*) as no_show_count
+        FROM appointments
+        WHERE status = '爽约'
+    '''
+    if start_date:
+        rank_query += " AND appointment_date >= ?"
+        params.append(start_date)
+    if end_date:
+        rank_query += " AND appointment_date <= ?"
+        params.append(end_date)
+    
+    rank_query += " GROUP BY customer_identifier ORDER BY no_show_count DESC LIMIT 5"
+    
+    cursor.execute(rank_query, params)
+    no_show_rank = cursor.fetchall()
+    
+    conn.close()
+    
+    return {
+        "total_appointments": total_appointments,
+        "no_show_count": no_show_count,
+        "no_show_rate": no_show_rate,
+        "no_show_rank": no_show_rank
+    }
 
 
 def auto_handle_overdue_appointments():
