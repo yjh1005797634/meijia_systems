@@ -123,13 +123,14 @@ def revenue_report():
     st.dataframe(df, use_container_width=True)
     
     # 导出Excel
-    if st.button("导出Excel"):
+    if st.button("导出Excel", key="export_revenue"):
         excel_file = df.to_csv(index=False).encode('utf-8-sig')
         st.download_button(
             label="下载CSV文件",
             data=excel_file,
             file_name=f"营收统计_{date_start}_{date_end}.csv",
-            mime="text/csv"
+            mime="text/csv",
+            key="download_revenue"
         )
 
 def technician_performance():
@@ -186,13 +187,14 @@ def technician_performance():
         st.bar_chart(chart_df)
     
     # 导出Excel
-    if st.button("导出Excel"):
+    if st.button("导出Excel", key="export_technician"):
         excel_file = df.to_csv(index=False).encode('utf-8-sig')
         st.download_button(
             label="下载CSV文件",
             data=excel_file,
             file_name=f"技师业绩_{date_start}_{date_end}.csv",
-            mime="text/csv"
+            mime="text/csv",
+            key="download_technician"
         )
 
 def repurchase_rate():
